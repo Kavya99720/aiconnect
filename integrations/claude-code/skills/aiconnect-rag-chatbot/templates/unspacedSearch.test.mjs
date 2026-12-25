@@ -27,6 +27,19 @@ test('a Thai word written without spaces keeps its vowel signs and is found', ()
   assert.equal(finds('เรามีบริการจัดส่งฟรี', 'จัดส่ง'), true);
 });
 
+test('a brand, a name or a product the segmenter does not know is found, alone or inside a sentence', () => {
+  for (const word of ['T恤', '抖音', '鞋垫', '喜茶', '蔚来', '小鹏', '王伟']) {
+    assert.equal(finds(`${word}, 袜子`, word), true, word);
+    assert.equal(finds(`欢迎了解${word}和更多内容`, word), true, word);
+  }
+});
+
+test('a page that shares only a particle with the query is not found', () => {
+  assert.equal(finds('電話の受付は平日の九時からです。', '返品はできますか'), false);
+  assert.equal(finds('我们的店在上海', '退款的政策是'), false);
+  assert.equal(finds('寿司 すし', 'すし'), true);
+});
+
 test('English and accented Latin words are lower case, without accents or a final plural s, as before', () => {
   assert.deepEqual(
     tokenize('The Cafés deliver Crème brûlée to our clients, naïve façade 2026'),
