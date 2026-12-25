@@ -22,26 +22,14 @@ const STOP_WORDS = new Set([
   'את', 'של', 'על', 'עם', 'זה', 'מה', 'איך', 'יש', 'לא', 'גם', 'או',
 ]);
 const HEBREW_PREFIXES = /^[והבלמשכ](?=[֐-׿]{3,})/u;
-// Chinese, Japanese and Thai put no space between words, so a run of these scripts is cut by the segmenter.
-const UNSPACED = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}]+/gu;
-const WORD_SEGMENTER = new Intl.Segmenter('en', { granularity: 'word' });
-
-// The words of the runs of Chinese, Japanese and Thai in a text, whose marks stay: removing them would turn the
-// Thai จัด into จด and the Japanese が into か.
-/** @param {string} normal @returns {string[]} */
-function unspacedWords(normal) {
-  return (normal.match(UNSPACED) ?? []).flatMap((run) => [...WORD_SEGMENTER.segment(run)]
-    .filter((part) => part.isWordLike).map((part) => part.segment));
-}
 
 // Words as the index stores them: lower case, accents removed, a final plural "s" dropped, and in Hebrew
-// the word with and without its one letter prefix (ה, ו, ב, ל, מ, ש, כ). The words of Chinese, Japanese and Thai
-// come from the segmenter, before the accents are removed from the rest.
+// the word with and without its one letter prefix (ה, ו, ב, ל, מ, ש, כ).
+// The Turkish "ı" is a letter without an accent to remove, and its capital "I" becomes "i", so it is stored as "i".
 /** @param {string} text @returns {string[]} */
 export function tokenize(text) {
-  const normal = String(text).normalize('NFKC');
-  const plain = normal.replace(UNSPACED, ' ').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-  const words = [...(plain.match(/[\p{L}\p{N}]+/gu) ?? []), ...unspacedWords(normal)];
+  const plain = String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ı', 'i');
+  const words = plain.match(/[\p{L}\p{N}]+/gu) ?? [];
   return words.flatMap((word) => {
     if (STOP_WORDS.has(word) || word.length < 2) {
       return [];
